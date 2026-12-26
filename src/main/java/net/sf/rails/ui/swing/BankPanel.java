@@ -285,7 +285,8 @@ public class BankPanel extends JPanel {
             PossibleAction matchedAction = null;
             if (actions != null) {
                 for (PossibleAction pa : actions) {
-                    if (pa instanceof BuyTrain && ((BuyTrain) pa).getTrain() != null && ((BuyTrain) pa).getTrain().equals(firstTrain)) {
+                    if (pa instanceof BuyTrain && !((BuyTrain) pa).isForExchange()
+                            && ((BuyTrain) pa).getTrain() != null && ((BuyTrain) pa).getTrain().equals(firstTrain)) {
                         isBuyable = true;
                         matchedAction = pa;
                         break;
@@ -322,7 +323,8 @@ public class BankPanel extends JPanel {
                 PossibleAction matchedAction = null;
                 if (actions != null) {
                     for (PossibleAction pa : actions) {
-                        if (pa instanceof BuyTrain && ((BuyTrain) pa).getTrain() != null && ((BuyTrain) pa).getTrain().getType().getName().equals(tct.getId())) {
+                        if (pa instanceof BuyTrain && !((BuyTrain) pa).isForExchange()
+                                && ((BuyTrain) pa).getTrain() != null && ((BuyTrain) pa).getTrain().getType().getName().equals(tct.getId())) {
                             isBuyable = true;
                             matchedAction = pa;
                             break;

@@ -3373,6 +3373,11 @@ public class OperatingRound extends Round implements Observer {
 
             // Validate exchanged train (if applicable)
             if (action.isForExchange()) {
+                if (exchangedTrain == null && action.getTrainsForExchange().size() == 1) {
+                    // Only one train may be traded in: no need to ask which
+                    exchangedTrain = action.getTrainsForExchange().iterator().next();
+                    action.setExchangedTrain(exchangedTrain);
+                }
                 if (exchangedTrain == null) {
                     errMsg = LocalText.getText("NoExchangedTrainSpecified");
                     break;
@@ -4546,6 +4551,12 @@ public class OperatingRound extends Round implements Observer {
             }
         }
 
+        // --- 2b. Trade in an owned train for a new one (e.g. D-trains) ---
+        // Allowed even at the train limit, since the number of trains does not change.
+        if (hasTrains) {
+            addTrainExchanges(company, companyCash, mayBuyMoreOfEachType);
+        }
+
         // --- 3. Check Used Trains (Pool) ---
         if (canBuyTrainNow) {
             Set<Train> availableUsedTrains = pool.getUniqueTrains();
@@ -4661,6 +4672,32 @@ public class OperatingRound extends Round implements Observer {
         } else {
             // Forced turn: Only allow Done if there are absolutely NO trains to buy
             doneAllowed.set(!buyOptionAvailable);
+        }
+    }
+
+    /**
+     * Offers to buy a new train at its exchange cost (TrainType attribute
+     * exchangeCost) by trading in a train the company owns, one action per
+     * owned train type. The traded-in train goes to the pool, so this is
+     * allowed even at the train limit.
+     */
+    protected void addTrainExchanges(PublicCompany company, int companyCash, boolean mayBuyMoreOfEachType) {
+        Set<Train> ownedTrains = company.getPortfolioModel().getUniqueTrains();
+        for (Train train : trainManager.getAvailableNewTrains()) {
+            if (!train.canBeExchanged() || !company.mayBuyTrainType(train))
+                continue;
+            if (!mayBuyMoreOfEachType && trainsBoughtThisTurn.contains(train.getCardType()))
+                continue;
+            int price = train.getType().getExchangeCost();
+            if (price > companyCash)
+                continue;
+            for (Train oldTrain : ownedTrains) {
+                BuyTrain action = new BuyTrain(train, ipo.getParent(), price);
+                action.setTrainForExchange(oldTrain);
+                action.setButtonLabel(createTrainButtonLabel(train, ipo.getParent(), price, null, false)
+                        + ", " + LocalText.getText("TradeInTrain", oldTrain.toText()));
+                possibleActions.add(action);
+            }
         }
     }
 

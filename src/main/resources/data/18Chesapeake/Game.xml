@@ -74,8 +74,7 @@
 		</TrainType>
 		<TrainType name="D" majorStops="99" quantity="-1">
             <NewPhase phaseName="D"/>
-			<Attributes cost="900"/>
-			<Exchange cost="700"/>
+			<Attributes cost="900" exchangeCost="700"/>
 			</TrainType>
 	</Component>
 	<Component name="PhaseManager" class="net.sf.rails.game.PhaseManager">
