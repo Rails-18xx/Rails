@@ -1117,7 +1117,7 @@ public class OperatingRound_1835 extends OperatingRound {
         }
 
         // 4. Delegate to Base Class:
-        // This natively handles the pendingTrainName auto-buy and the UI refresh flag.
+        // This natively handles the pendingTrainPurchase auto-buy and the UI refresh flag.
         super.resume();
     }
 

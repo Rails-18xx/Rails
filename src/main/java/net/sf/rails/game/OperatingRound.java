@@ -122,7 +122,8 @@ public class OperatingRound extends Round implements Observer {
     protected transient PossibleAction selectedAction;
 
     protected final GenericState<PossibleAction> savedAction = new GenericState<>(this, "savedAction");
-    protected final GenericState<String> pendingTrainName = new GenericState<>(this, "pendingTrainName");
+    /** The train purchase that waits until the president has sold shares to pay for it */
+    protected final GenericState<BuyTrain> pendingTrainPurchase = new GenericState<>(this, "pendingTrainPurchase");
 
     protected GameDef.OrStep[] steps = new GameDef.OrStep[] {
             GameDef.OrStep.INITIAL, GameDef.OrStep.LAY_TRACK,
@@ -244,30 +245,16 @@ public class OperatingRound extends Round implements Observer {
         PossibleAction actionToProcess = savedAction.value();
         // DO NOT clear savedAction yet; validation inside buyTrain relies on it.
 
-        // 1. Check for a pending train by ID string
-        String targetName = pendingTrainName.value();
-        log.info("LIFECYCLE: resume() invoked. pendingTrainName retrieved as: [{}]",
-                targetName != null ? targetName : "NULL");
+        // 1. Complete a pending train purchase, exactly as the player has chosen it
+        // (price, president cash, loans, traded-in train).
+        BuyTrain pendingPurchase = pendingTrainPurchase.value();
+        log.info("LIFECYCLE: resume() invoked. Pending train purchase: [{}]", pendingPurchase);
 
-        if (targetName != null) {
-
-            // Re-generate current valid actions
+        if (pendingPurchase != null) {
             possibleActions.clear();
-            setBuyableTrains();
-
-            boolean found = false;
-            for (PossibleAction pa : possibleActions.getList()) {
-                if (pa instanceof BuyTrain) {
-                    BuyTrain bt = (BuyTrain) pa;
-                    if (targetName.equals(bt.getTrain().getName())) {
-                        buyTrain(bt); // Validation now passes since cash is present
-                        found = true;
-                        break;
-                    }
-                }
+            if (!buyTrain(pendingPurchase)) { // Validation now passes since cash is present
+                log.error("Auto-purchase failed: {}", pendingPurchase);
             }
-            if (!found)
-                log.error("Auto-purchase failed: Train {} not found in pool.", targetName);
 
         } else if (savedAction.value() instanceof RepayLoans) {
             executeRepayLoans((RepayLoans) savedAction.value());
@@ -277,7 +264,7 @@ public class OperatingRound extends Round implements Observer {
 
         // 2. Clear states and signal UI refresh
         savedAction.set(null);
-        pendingTrainName.set(null);
+        pendingTrainPurchase.set(null);
         wasInterrupted.set(true); // <--- UNCOMMENTED: Trigger UI sync
 
         guiHints.setVisibilityHint(GuiDef.Panel.STOCK_MARKET, false);
@@ -3132,7 +3119,7 @@ public class OperatingRound extends Round implements Observer {
             // Relax validation: If we are resuming a saved action (e.g. returning from
             // emergency share selling), we allow the purchase even if the step logic
             // (like PFR triggers) has shifted the state temporarily.
-            if (getStep() != GameDef.OrStep.BUY_TRAIN && pendingTrainName.value() == null
+            if (getStep() != GameDef.OrStep.BUY_TRAIN && pendingTrainPurchase.value() == null
                     && savedAction.value() == null) {
 
                 errMsg = LocalText.getText("WrongActionNoTrainBuyingCost");
@@ -3410,17 +3397,7 @@ public class OperatingRound extends Round implements Observer {
         // --- Handle Emergency Share Selling (if required for president) ---
         if (presidentMustSellShares) {
 
-            if (train != null) {
-                pendingTrainName.set(train.getName()); // Save ID as persistent string
-                log.info("LIFECYCLE: pendingTrainName SET to [{}] for company [{}]", pendingTrainName.value(),
-                        company.getId());
-            } else {
-                log.warn("LIFECYCLE: WARNING - train was null during emergency trigger!");
-            }
-
-            if (train != null) {
-                pendingTrainName.set(train.getName()); // Save ID as persistent string
-            }
+            pendingTrainPurchase.set(action);
 
             ReportBuffer.add(this, LocalText.getText("PlayerMustRaiseCash",
                     currentPlayer.getId(), // Use correct variable
