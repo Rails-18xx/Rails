@@ -2675,8 +2675,9 @@ if (!company.hasStockPrice() || company.getCurrentSpace() == null) {
 
             
                 /* Check if any companies are sold out. */
-                // The loop source uses getAllPublicCompanies() (our previous fix)
-                for (PublicCompany company : companyManager.getAllPublicCompanies()) {
+                // They move in running order, so that companies leaving the same
+                // space together keep their relative order in the stack.
+                for (PublicCompany company : gameManager.getCompaniesInRunningOrder()) {
 
                     if (company.hasStarted() && company.hasStockPrice() && !company.isClosed() && company.isSoldOut()) {
                         ReportBuffer.add(this, LocalText.getText("SoldOut",
