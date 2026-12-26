@@ -323,12 +323,27 @@ public class NetworkGraph {
             if (edge.isGreedy()) continue;
             NetworkVertex source = edge.getSource();
             NetworkVertex target = edge.getTarget();
-            if ((source.isSide() && graph.edgesOf(source).size() == 2 || source.isStation()) &&
-                    (target.isSide() && graph.edgesOf(target).size() == 2 || target.isStation())) {
+            if ((isSideWithOnlyOneTrack(source, edge) || source.isStation()) &&
+                    (isSideWithOnlyOneTrack(target, edge) || target.isStation())) {
                 edge.setGreedy(true);
                 log.debug("Increased greedness for {}", edge.getConnection());
             }
         }
+    }
+
+    /**
+     * @return true if the given track is the only one at this side, so that the other edge
+     * crosses the border of the hex. Two tracks at a side that cannot be left across the border
+     * (the neighbour was removed as a deadend) do not count: a train may not turn there.
+     */
+    private boolean isSideWithOnlyOneTrack(NetworkVertex vertex, NetworkEdge track) {
+        if (!vertex.isSide()) return false;
+        Set<NetworkEdge> vertexEdges = graph.edgesOf(vertex);
+        if (vertexEdges.size() != 2) return false;
+        for (NetworkEdge edge : vertexEdges) {
+            if (edge != track && edge.isGreedy()) return true;
+        }
+        return false;
     }
 
     /**
