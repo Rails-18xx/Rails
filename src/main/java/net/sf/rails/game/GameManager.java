@@ -1296,19 +1296,21 @@ if (!isGamePaused()) {
                 capturePlayerWorthSnapshot(round.getId());
                 captureCompanyPayoutSnapshot(round.getId());
                 startOperatingRound(true);
+            } else if (gameOverPending.value() && gameEndWhen == GameEnd.AFTER_SET_OF_ORS) {
+                // The set of operating rounds is complete. This is tested before
+                // an unfinished auction: an operating round between two parts of
+                // the auction is a set of its own, so the auction does not resume.
+                capturePlayerWorthSnapshot(round.getId());
+                captureCompanyPayoutSnapshot(round.getId());
+                finishGame();
             } else if (getRoot().getCompanyManager().getNextUnfinishedStartPacket() != null) {
                 beginStartRound();
             } else {
                 // Before starting the new Stock Round
                 capturePlayerWorthSnapshot(round.getId());
                 captureCompanyPayoutSnapshot(round.getId());
-                if (gameOverPending.value() && gameEndWhen == GameEnd.AFTER_SET_OF_ORS) {
-                    finishGame();
-                } else {
-
-                    ((OperatingRound) round).checkForeignSales();
-                    startStockRound();
-                }
+                ((OperatingRound) round).checkForeignSales();
+                startStockRound();
             }
         } else if (round instanceof net.sf.rails.game.specific._1817.AuctionRound_1817) {
             // Resume the Stock Round that was interrupted by the IPO auction
