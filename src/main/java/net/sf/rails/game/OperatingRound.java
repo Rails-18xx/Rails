@@ -2921,7 +2921,7 @@ public class OperatingRound extends Round implements Observer {
                 break;
             }
             // amount is available
-            if ((amount + operatingCompany.value().getCash()) < 0) {
+            if (amount > operatingCompany.value().getCash()) {
                 errMsg = LocalText.getText("NotEnoughMoney", companyName,
                         Bank.format(this,
                                 operatingCompany.value().getCash()),
@@ -2961,10 +2961,9 @@ public class OperatingRound extends Round implements Observer {
             BaseToken token = operatingCompany.value().getNextBaseToken();
             if (token == null) {
                 return false;
-            } else {
-                // FIXME: Check where to lay the base tokens in NoMapMode
-                // (bank.getUnavailable().addBonusToken(token));
             }
+            // Not laid on the map, but no longer available to the company
+            token.moveTo(getRoot().getBank().getUnavailable());
             operatingCompany.value().layBaseTokenInNoMapMode(amount);
             ReportBuffer.add(this, LocalText.getText("OCLayBaseTokenExecuted",
                     operatingCompany.value().getId(), cashText));
@@ -3026,16 +3025,32 @@ public class OperatingRound extends Round implements Observer {
         // else: No running trains, so no SetDividend action is added.
     }
 
-    protected void prepareNoMapActions() {
-
-        // LayTile Actions
+    /**
+     * NoMapMode: the map is played on the table, so the tile step offers to
+     * pay the tile costs instead: each cost found on the map, and any other
+     * amount.
+     */
+    protected void prepareNoMapTileCosts() {
         for (Integer tc : mapManager.getPossibleTileCosts()) {
-            if (tc <= operatingCompany.value().getCash())
+            if (tc > 0 && tc <= operatingCompany.value().getCash())
                 possibleActions.add(new OperatingCost(getRoot(),
                         OperatingCost.OCType.LAY_TILE, tc, false));
         }
+        possibleActions.add(new OperatingCost(getRoot(),
+                OperatingCost.OCType.LAY_TILE, 0, true));
+    }
 
-        // LayBaseToken Actions
+    /** NoMapMode: offers both the tile costs and the station token purchase. */
+    protected void prepareNoMapActions() {
+        prepareNoMapTileCosts();
+        prepareNoMapTokenCosts();
+    }
+
+    /**
+     * NoMapMode: the token step offers to buy a station token, which leaves
+     * the company's charter without being laid on the map.
+     */
+    protected void prepareNoMapTokenCosts() {
         if (operatingCompany.value().getNumberOfFreeBaseTokens() != 0) {
             Set<Integer> baseCosts = operatingCompany.value().getBaseTokenLayCosts();
 
@@ -4057,6 +4072,8 @@ public class OperatingRound extends Round implements Observer {
         if (step == GameDef.OrStep.LAY_TRACK) {
             possibleActions.addAll(getNormalTileLays(true));
             possibleActions.addAll(getSpecialTileLays(true));
+            if (noMapMode)
+                prepareNoMapTileCosts();
             phaseAllowsDone = true;
 
         } else if (step == GameDef.OrStep.LAY_TOKEN) {
@@ -4074,6 +4091,8 @@ public class OperatingRound extends Round implements Observer {
                 if (!forced)
                     phaseAllowsDone = true;
             }
+            if (noMapMode)
+                prepareNoMapTokenCosts();
 
         } else if (step == GameDef.OrStep.CALC_REVENUE) {
             phaseAllowsDone = false;
@@ -4085,9 +4104,6 @@ public class OperatingRound extends Round implements Observer {
                 zeroRevenueAction.setActualRevenue(0);
                 possibleActions.add(zeroRevenueAction);
             }
-
-            if (noMapMode)
-                prepareNoMapActions();
 
         } else if (step == GameDef.OrStep.BUY_TRAIN) {
             setBuyableTrains();
@@ -4114,9 +4130,6 @@ public class OperatingRound extends Round implements Observer {
                 // Wipe the local done flag if there are zero legitimate buy actions available
                 phaseAllowsDone = false;
             }
-
-            if (noMapMode && (operatingCompany.value().getLastRevenue() == 0))
-                prepareNoMapActions();
 
         } else if (step == GameDef.OrStep.DISCARD_TRAINS) {
             forced = true;

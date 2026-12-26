@@ -48,6 +48,8 @@ public class Routes {
         List<Stop> usableBases = new ArrayList<>();
 
         for (BaseToken token : company.getLaidBaseTokens()) {
+            // NoMapMode tokens are not laid on the map
+            if (!(token.getOwner() instanceof Stop)) continue;
             Stop stop = ((Stop) token.getOwner());
             MapHex hex = stop.getParent();
             if (!toHomeOnly || company.getHomeHexes().contains(hex)) {

@@ -742,6 +742,8 @@ return;
                     gameUIManager.processAction(actionToProcess);
                 } else if (actionToProcess instanceof BuyPrivate) {
                     processBuyPrivate((BuyPrivate) actionToProcess);
+                } else if (actionToProcess instanceof OperatingCost) {
+                    processOperatingCost((OperatingCost) actionToProcess);
                 } else {
                     orWindow.process(actionToProcess);
                 }
@@ -1050,6 +1052,21 @@ public void confirmUpgrade() {
                 map.repaintTokens(selectedHex.getBounds());
             }
         }
+    }
+
+    /** NoMapMode: asks for the amount if the cost is not fixed, then pays it. */
+    private void processOperatingCost(OperatingCost action) {
+        if (action.isFreeEntryAllowed()) {
+            String input = JOptionPane.showInputDialog(orWindow,
+                    LocalText.getText("OCDialogMessage", action.getButtonLabel()));
+            if (input == null) return;
+            try {
+                action.setAmount(Integer.parseInt(input.trim()));
+            } catch (NumberFormatException e) {
+                return;
+            }
+        }
+        orWindow.process(action);
     }
 
     public void operatingCosts() {

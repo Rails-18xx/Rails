@@ -5,7 +5,9 @@ import java.io.ObjectInputStream;
 
 import com.google.common.base.Objects;
 
+import net.sf.rails.common.LocalText;
 import net.sf.rails.game.RailsRoot;
+import net.sf.rails.game.financial.Bank;
 import rails.game.action.PossibleAction;
 import rails.game.action.PossibleORAction;
 import net.sf.rails.util.RailsObjects;
@@ -62,7 +64,9 @@ public class OperatingCost extends PossibleORAction {
    }
 
    public int getAmount() {
-       if (acted)
+       // A fixed cost is paid as offered; only a free entry has its own amount.
+       // (Processing marks every action as acted, also when no amount was set.)
+       if (acted && freeEntryAllowed)
            return operatingCost;
        else
            return suggestedCost;
@@ -72,6 +76,17 @@ public class OperatingCost extends PossibleORAction {
        acted=true;
        operatingCost = amount;
    }
+   /** Says what is paid, since the window shows these as plain buttons. */
+   @Override
+   public String getButtonLabel() {
+       if (label != null) return label;
+       if (operatingCostType == OCType.LAY_BASE_TOKEN)
+           return LocalText.getText("OCBuyBaseTokenButton", Bank.format(getRoot(), suggestedCost));
+       if (freeEntryAllowed)
+           return LocalText.getText("OCLayTileOtherButton");
+       return LocalText.getText("OCLayTileButton", Bank.format(getRoot(), suggestedCost));
+   }
+
    public OCType getOCType(){
        return operatingCostType;
    }
