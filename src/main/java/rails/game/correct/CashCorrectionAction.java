@@ -6,6 +6,7 @@ import java.io.ObjectInputStream;
 
 import com.google.common.base.Objects;
 
+import net.sf.rails.common.LocalText;
 import net.sf.rails.game.RailsRoot;
 import rails.game.action.PossibleAction;
 import net.sf.rails.game.Player;
@@ -68,6 +69,13 @@ public class CashCorrectionAction extends CorrectionAction {
        setCorrectionType(CorrectionType.CORRECT_CASH);
    }
 
+
+   /** Names the player or company, since the window shows one such button for each. */
+   @Override
+   public String getButtonLabel() {
+       if (label != null) return label;
+       return LocalText.getText("CorrectCashButton", cashHolderName);
+   }
 
    public MoneyOwner getCashHolder() {
        return correctCashHolder;
