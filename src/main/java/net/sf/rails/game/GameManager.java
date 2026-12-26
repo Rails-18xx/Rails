@@ -72,6 +72,8 @@ public class GameManager extends RailsManager implements Configurable, Owner {
     public static final String ARCHIVE_ENABLED = "save.archive.enabled";
     public static final String ARCHIVE_DIRECTORY = "save.archive.dir";
     public static final String ARCHIVE_KEEP_COUNT = "save.archive.keep_count";
+    /** Number of automatic (recovery) saves kept per session: the newest and two older ones */
+    private static final int RECOVERY_SAVES_KEPT = 3;
 
     protected Class<? extends StockRound> stockRoundClass = StockRound.class;
     protected Class<? extends OperatingRound> operatingRoundClass = OperatingRound.class;
@@ -2183,17 +2185,26 @@ if (isTimeManagementEnabled()) {
             // Save the new file
             gameSaver.saveGame(saveFile);
 
-            // Delete old autosave files ONLY for THIS SPECIFIC session within the subfolder
+            // Delete older autosave files of THIS SPECIFIC session within the subfolder,
+            // keeping the newest ones in case the latest save turns out to be bad.
+            // The zero-padded action count in the file name makes them sort by age.
             final String sessionPrefix = getGameName() + "_" + this.sessionStartTimestamp + "_";
-            File[] oldFiles = dir.listFiles(
-                    (d, name) -> name.startsWith(sessionPrefix) &&
-                            (name.endsWith(".rails") || name.endsWith(".json")) &&
-                            !name.equals(filename) &&
-                            !name.equals(filename + ".state.json"));
-
-            if (oldFiles != null) {
-                for (File f : oldFiles) {
-                    f.delete();
+            String[] saves = dir.list((d, name) -> name.startsWith(sessionPrefix) && name.endsWith(".rails"));
+            if (saves != null) {
+                java.util.Arrays.sort(saves);
+                java.util.Set<String> keep = new java.util.HashSet<>();
+                for (int i = Math.max(0, saves.length - RECOVERY_SAVES_KEPT); i < saves.length; i++) {
+                    keep.add(saves[i]);
+                    keep.add(saves[i] + ".state.json");
+                }
+                File[] oldFiles = dir.listFiles(
+                        (d, name) -> name.startsWith(sessionPrefix) &&
+                                (name.endsWith(".rails") || name.endsWith(".json")) &&
+                                !keep.contains(name));
+                if (oldFiles != null) {
+                    for (File f : oldFiles) {
+                        f.delete();
+                    }
                 }
             }
 
